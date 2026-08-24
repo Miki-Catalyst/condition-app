@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>mirai condition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const INITIAL_MEMBERS = [
+      { id: 'm1', name: '佐藤 太郎', role: '一般担当', system: 'Aシステム' },
+      { id: 'm2', name: '鈴木 花子', role: 'リーダー', system: 'Bシステム' },
+      { id: 'm3', name: '高橋 健太', role: 'サポート', system: '共通' },
+    ];
+
+    const INITIAL_RECORDS = [
+      {
+        id: 'r1',
+        date: new Date().toISOString().split('T')[0],
+        member_id: 'm1',
+        member_name: '佐藤 太郎',
+        weather_score: 4,
+        support_type: '話を聞いてほしい',
+        note: '朝から少し頭痛がしますが、業務は進められそうです。',
+        ai_response: '頭痛がある中での業務、無理なさらないでくださいね。少し深呼吸して水分補給をしてください。',
+        status: '対応中'
+      }
+    ];
+
+    function App() {
+      const [supabaseUrl, setSupabaseUrl] = useState(() => localStorage.getItem('mirai_sp_url') || '');
+      const [supabaseKey, setSupabaseKey] = useState(() => localStorage.getItem('mirai_sp_key') || '');
+      const [supabaseClient, setSupabaseClient] = useState(null);
+      const [isConnected, setIsConnected] = useState(false);
+      const [showSettings, setShowSettings] = useState(false);
+
+      const [viewMode, setViewMode] = useState('member');
+      const [members, setMembers] = useState(INITIAL_MEMBERS);
+      const [selectedMemberId, setSelectedMemberId] = useState('m1');
+      const [records, setRecords] = useState(INITIAL_RECORDS);
+
+      const [weatherScore, setWeatherScore] = useState(3);
+      const [supportType, setSupportType] = useState('特に必要なし');
+      const [note, setNote] = useState('');
+      const [todayRecord, setTodayRecord] = useState(null);
+
+      const cleanUrl = (url) => url ? url.replace(/\s+/g, '').trim() : '';
+
+      useEffect(() => {
+        const sUrl = cleanUrl(supabaseUrl);
+        const sKey = supabaseKey ? supabaseKey.trim() : '';
+        if (sUrl && sKey && window.supabase) {
+          try {
+            const client = window.supabase.createClient(sUrl, sKey);
+            setSupabaseClient(client);
+            setIsConnected(true);
+          } catch (e) {
+            setIsConnected(false);
+          }
+        }
+      }, [supabaseUrl, supabaseKey]);
+
+      useEffect(() => {
+        const today = new Date().toISOString().split('T')[0];
+        const rec = records.find(r => r.member_id === selectedMemberId && r.date === today);
+        setTodayRecord(rec || null);
+      }, [selectedMemberId, records]);
+
+      const saveSettings = () => {
+        const sUrl = cleanUrl(supabaseUrl);
+        const sKey = supabaseKey ? supabaseKey.trim() : '';
+        localStorage.setItem('mirai_sp_url', sUrl);
+        localStorage.setItem('mirai_sp_key', sKey);
+        setSupabaseUrl(sUrl);
+        setSupabaseKey(sKey);
+        setShowSettings(false);
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const today = new Date().toISOString().split('T')[0];
+        const currentMember = members.find(m => m.id === selectedMemberId);
+
+        const aiResponses = {
+          1: '今日はとてもお疲れのようですね。無理をせず、まずはゆっくり休息をとってください。',
+          2: '少し調子が上がらない日ですね。焦らず小さなステップで過ごしていきましょう。',
+          3: 'いつも通りの調子ですね！マイペースに本日も進めていきましょう。',
+          4: '調子が良さそうで何よりです！適度に休憩を取りながら頑張りましょう。',
+          5: '絶好調ですね！素晴らしいスタートです。充実した1日にしていきましょう！'
+        };
+
+        const newRecord = {
+          id: 'r_' + Date.now(),
+          date: today,
+          member_id: selectedMemberId,
+          member_name: currentMember ? currentMember.name : '不明',
+          weather_score: Number(weatherScore),
+          support_type: supportType,
+          note: note,
+          ai_response: aiResponses[weatherScore] || 'チェックインありがとうございます！',
+          status: '未対応'
+        };
+
+        if (supabaseClient) {
+          supabaseClient.from('records').upsert([newRecord]).catch(console.error);
+        }
+
+        setRecords(prev => [newRecord, ...prev.filter(r => !(r.member_id === selectedMemberId && r.date === today))]);
+        setTodayRecord(newRecord);
+        setNote('');
+      };
+
+      const getWeatherLabel = (score) => {
+        switch(Number(score)) {
+          case 5: return '☀️ 快晴 (絶好調)';
+          case 4: return '🌤️ 晴れ (良い)';
+          case 3: return '☁️ 曇り (普通)';
+          case 2: return '🌧️ 雨 (イマイチ)';
+          case 1: return '⚡ 嵐 (つらい)';
+          default: return '未選択';
+        }
+      };
+
+      return (
+        <div className="min-h-screen pb-12">
+          {/* ヘッダー */}
+          <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+            <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <div className="bg-emerald-500 text-white p-2 rounded-xl font-bold">♥</div>
+                <div>
+                  <h1 className="font-bold text-lg text-slate-800 leading-none">mirai condition</h1>
+                  <p className="text-xs text-slate-500 mt-0.5">体調・コンディション管理</p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setViewMode(viewMode === 'member' ? 'admin' : 'member')}
+                  className="text-xs px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 font-medium hover:bg-slate-100"
+                >
+                  {viewMode === 'member' ? 'ダッシュボードへ' : '入力画面へ'}
+                </button>
+                <button
+                  onClick={() => setShowSettings(true)}
+                  className={`p-2 rounded-lg border text-xs font-bold ${
+                    isConnected ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'border-slate-200 text-slate-500'
+                  }`}
+                >
+                  ⚙️ 設定
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* 設定モーダル */}
+          {showSettings && (
+            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+                <div className="flex justify-between items-center">
+                  <h2 className="font-bold text-lg">Supabase DB設定</h2>
+                  <button onClick={() => setShowSettings(false)}>✕</button>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-600">Project URL</label>
+                  <input
+                    type="text"
+                    value={supabaseUrl}
+                    onChange={e => setSupabaseUrl(e.target.value)}
+                    className="w-full border p-2 rounded mt-1 text-sm"
+                    placeholder="https://xxxx.supabase.co"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-600">anon API Key</label>
+                  <input
+                    type="password"
+                    value={supabaseKey}
+                    onChange={e => setSupabaseKey(e.target.value)}
+                    className="w-full border p-2 rounded mt-1 text-sm"
+                    placeholder="eyJhbGci..."
+                  />
+                </div>
+                <button
+                  onClick={saveSettings}
+                  className="w-full bg-emerald-600 text-white font-bold py-2 rounded-lg hover:bg-emerald-700"
+                >
+                  保存して接続
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* メイン画面 */}
+          <main className="max-w-4xl mx-auto p-4 space-y-6">
+            {viewMode === 'member' ? (
+              <div className="space-y-6">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between">
+                  <label className="text-sm font-medium text-slate-600">対象メンバー:</label>
+                  <select
+                    value={selectedMemberId}
+                    onChange={e => setSelectedMemberId(e.target.value)}
+                    className="px-3 py-1 border rounded-lg text-sm bg-white font-medium"
+                  >
+                    {members.map(m => (
+                      <option key={m.id} value={m.id}>{m.name} ({m.system})</option>
+                    ))}
+                  </select>
+                </div>
+
+                {todayRecord ? (
+                  <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-bold text-sm">
+                      ✓ 本日のチェックインは完了しています
+                    </div>
+                    <div>
+                      <span className="text-xs text-slate-400 font-bold">本日のお天気スコア</span>
+                      <div className="text-lg font-bold mt-1">{getWeatherLabel(todayRecord.weather_score)}</div>
+                    </div>
+                    {todayRecord.ai_response && (
+                      <div className="bg-slate-50 p-4 rounded-xl border text-sm text-slate-700">
+                        <span className="font-bold text-emerald-600 block mb-1">✨ AIからのメッセージ</span>
+                        {todayRecord.ai_response}
+                      </div>
+                    )}
+                    <button
+                      onClick={() => setTodayRecord(null)}
+                      className="w-full py-2 border text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50"
+                    >
+                      回答を再編集する
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-2">1. 今日のお天気（コンディション）</label>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map(score => (
+                          <button
+                            key={score}
+                            type="button"
+                            onClick={() => setWeatherScore(score)}
+                            className={`p-3 rounded-xl border text-center font-bold text-lg transition ${
+                              weatherScore === score ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500' : 'border-slate-200'
+                            }`}
+                          >
+                            {score === 5 ? '☀️' : score === 4 ? '🌤️' : score === 3 ? '☁️' : score === 2 ? '🌧️' : '⚡'}
+                            <div className="text-xs font-normal mt-1">{score}</div>
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-center text-xs text-slate-500 font-bold mt-2">{getWeatherLabel(weatherScore)}</p>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-2">2. 希望するサポート</label>
+                      <select
+                        value={supportType}
+                        onChange={e => setSupportType(e.target.value)}
+                        className="w-full p-2.5 border rounded-xl text-sm"
+                      >
+                        <option value="特に必要なし">特に必要なし (通常通り)</option>
+                        <option value="話を聞いてほしい">話を聞いてほしい</option>
+                        <option value="業務量を調整したい">業務量を調整したい</option>
+                        <option value="少し休みたい">少し休みたい / マイペースに行きたい</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-2">3. 一言メモ（任意）</label>
+                      <textarea
+                        rows={3}
+                        placeholder="体調の詳細や気になることがあれば記入してください..."
+                        value={note}
+                        onChange={e => setNote(e.target.value)}
+                        className="w-full p-3 border rounded-xl text-sm"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition"
+                    >
+                      チェックインを送信
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                  <h2 className="font-bold text-lg">チームコンディション概況</h2>
+                  <div className="bg-purple-50 border border-purple-200 p-4 rounded-xl text-sm text-purple-900">
+                    ✨ チーム全体のお天気スコアは安定しています。現在のサポート体制を維持していきましょう！
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-4 border-b font-bold text-slate-800">本日の提出状況一覧</div>
+                  <div className="divide-y">
+                    {records.map(r => (
+                      <div key={r.id} className="p-4 space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-slate-800">{r.member_name}</span>
+                          <span className="text-xs text-slate-400">{r.date}</span>
+                        </div>
+                        <div className="text-sm font-medium">{getWeatherLabel(r.weather_score)}</div>
+                        {r.note && <p className="text-xs bg-slate-50 p-2 rounded text-slate-600">メモ: {r.note}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
