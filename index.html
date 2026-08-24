@@ -3,22 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>mirai condition</title>
+  <title>体調管理アプリ</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bg-slate-50/70 text-slate-800 antialiased min-h-screen text-base">
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useCallback } = React;
+    const { useState, useEffect } = React;
 
-    // 5段階のコンディション定義（フォントサイズ拡大・縦並びレイアウト調整）
+    // 5段階のコンディション定義
     const CONDITION_OPTIONS = [
       { id: 'great', label: '快晴', subtext: 'とても調子が良い', score: 5, icon: '☀️', color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200 hover:bg-amber-100/60', activeBg: 'bg-amber-500 text-white border-amber-600' },
       { id: 'good', label: '晴れ', subtext: '普段通り・良好', score: 4, icon: '🌤️', color: 'text-sky-500', bg: 'bg-sky-50 border-sky-200 hover:bg-sky-100/60', activeBg: 'bg-sky-600 text-white border-sky-700' },
@@ -27,18 +25,19 @@
       { id: 'bad', label: '大雨', subtext: '辛い / 調整が必要', score: 1, icon: '⚡', color: 'text-rose-500', bg: 'bg-rose-50 border-rose-200 hover:bg-rose-100/60', activeBg: 'bg-rose-600 text-white border-rose-700' },
     ];
 
+    // アイコンなしのサポート希望オプション
     const REQUEST_OPTIONS = [
-      { id: 'normal', label: '通常通りでOK', desc: '特別な配慮や業務変更は必要ありません', icon: '✨' },
-      { id: 'watch', label: '様子を見ながら進めたい', desc: '少し自分のペースで業務を進めます', icon: '👀' },
-      { id: 'adjust', label: '業務量・ペースの相談をしたい', desc: 'タスクの優先度や量を相談させてください', icon: '⚖️' },
-      { id: 'quiet', label: '静かな環境・集中スペース希望', desc: '音や刺激の少ない場所での作業を希望します', icon: '🎧' },
-      { id: 'rest', label: '勤務調整・早退のご相談', desc: '本日の勤務時間や休暇についてご相談させてください', icon: '🛋️' },
+      { id: 'normal', label: '通常通りでOK', desc: '特別な配慮や業務変更は必要ありません' },
+      { id: 'watch', label: '様子を見ながら進めたい', desc: '少し自分のペースで業務を進めます' },
+      { id: 'adjust', label: '業務量・ペースの相談をしたい', desc: 'タスクの優先度や量を相談させてください' },
+      { id: 'quiet', label: '静かな環境・集中スペース希望', desc: '音や刺激の少ない場所での作業を希望します' },
+      { id: 'rest', label: '勤務調整・早退のご相談', desc: '本日の勤務時間や休暇についてご相談させてください' },
     ];
 
     const DEFAULT_MEMBERS = [
-      { id: 'm1', name: '山田 太郎', role: 'データ入力担当', avatar: '👨‍💼' },
-      { id: 'm2', name: '佐藤 花子', role: 'Webデザイン補助', avatar: '👩‍💻' },
-      { id: 'm3', name: '鈴木 一郎', role: '軽作業・梱包担当', avatar: '👨‍🔧' },
+      { id: 'm1', name: '山田 太郎', role: 'データ入力担当' },
+      { id: 'm2', name: '佐藤 花子', role: 'Webデザイン補助' },
+      { id: 'm3', name: '鈴木 一郎', role: '軽作業・梱包担当' },
     ];
 
     function App() {
@@ -84,11 +83,11 @@
             <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-emerald-700 flex items-center justify-center text-white shadow-md text-2xl font-bold">
-                  ✨
+                  ♥
                 </div>
                 <div>
                   <h1 className="font-extrabold text-slate-900 text-xl tracking-tight">
-                    mirai <span className="text-emerald-600 font-normal">condition</span>
+                    体調管理アプリ
                   </h1>
                   <p className="text-sm text-slate-500">デイリー体調管理Webシステム</p>
                 </div>
@@ -101,7 +100,7 @@
                     activeTab === 'employee' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  👤 チェックイン
+                  チェックイン
                 </button>
                 <button
                   onClick={() => setActiveTab('manager')}
@@ -109,7 +108,7 @@
                     activeTab === 'manager' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  📊 ダッシュボード
+                  ダッシュボード
                 </button>
               </div>
             </div>
@@ -118,7 +117,7 @@
           <main className="max-w-3xl mx-auto px-4 py-8">
             {activeTab === 'employee' ? (
               <div className="space-y-6">
-                {/* メンバー選択 */}
+                {/* メンバー選択（アイコンなし） */}
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
                   <span className="font-bold text-slate-700 text-base">対象メンバー:</span>
                   <select
@@ -127,22 +126,22 @@
                     className="p-2.5 border border-slate-200 rounded-xl font-bold text-base bg-slate-50"
                   >
                     {members.map(m => (
-                      <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>
+                      <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
                   </select>
                 </div>
 
-                {/* Banner */}
+                {/* Banner（アイコンなし） */}
                 <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg space-y-2">
                   <div className="text-sm bg-white/20 inline-block px-3 py-1 rounded-full font-semibold">
-                    📅 {selectedDate} デイリーチェックイン
+                    {selectedDate} デイリーチェックイン
                   </div>
                   <h2 className="text-2xl font-black">おはようございます、{currentMember.name} さん</h2>
                   <p className="text-sm text-emerald-100">現在の気分や体調を直感で選んで教えてください。</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Step 1: Condition (マークを数字の上に縦並び配置) */}
+                  {/* Step 1: Condition */}
                   <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                       <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">1</span>
@@ -161,9 +160,7 @@
                               isSelected ? item.activeBg + ' shadow-md scale-105 ring-2 ring-emerald-500/30' : item.bg
                             }`}
                           >
-                            {/* アイコン（お天気マーク）を上に配置 */}
                             <span className="text-4xl">{item.icon}</span>
-                            {/* スコア・ラベルを下に配置 */}
                             <div className="text-center">
                               <div className="font-extrabold text-lg">{item.label}</div>
                               <div className={`text-xs mt-0.5 ${isSelected ? 'text-white/90' : 'text-slate-500'}`}>{item.subtext}</div>
@@ -174,11 +171,11 @@
                     </div>
                   </div>
 
-                  {/* Step 2: Request */}
+                  {/* Step 2: Request (名称変更 & アイコンなし) */}
                   <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                       <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">2</span>
-                      サポート・配慮のご希望
+                      サポート・配慮の希望
                     </h3>
 
                     <div className="space-y-2.5">
@@ -189,11 +186,10 @@
                             key={req.id}
                             type="button"
                             onClick={() => setSelectedRequest(req.id)}
-                            className={`w-full p-4 rounded-2xl border text-left transition-all flex items-center gap-4 ${
+                            className={`w-full p-4 rounded-2xl border text-left transition-all ${
                               isSelected ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20' : 'bg-white border-slate-200 hover:bg-slate-50'
                             }`}
                           >
-                            <span className="text-2xl p-2 bg-slate-100 rounded-xl">{req.icon}</span>
                             <div>
                               <div className="font-bold text-base text-slate-800">{req.label}</div>
                               <div className="text-sm text-slate-500 mt-0.5">{req.desc}</div>
