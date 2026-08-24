@@ -16,16 +16,19 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // 5段階のコンディション定義
+    // Supabaseの設定（※ご自身の情報に置き換えてください）
+    const SUPABASE_URL = 'https://yaibgjuxxfmgihnkjrtf.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhaWJnanV4eGZtZ2lobmtqcnRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNzcwNDgsImV4cCI6MjEwMjk1MzA0OH0.ygxeg0v26UJDuE6bvVfgdfT4g0CPw_AXrKtiB7BQLkU';
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     const CONDITION_OPTIONS = [
-      { id: 'great', label: '快晴', subtext: 'とても調子が良い', score: 5, icon: '☀️', color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200 hover:bg-amber-100/60', activeBg: 'bg-amber-500 text-white border-amber-600' },
-      { id: 'good', label: '晴れ', subtext: '普段通り・良好', score: 4, icon: '🌤️', color: 'text-sky-500', bg: 'bg-sky-50 border-sky-200 hover:bg-sky-100/60', activeBg: 'bg-sky-600 text-white border-sky-700' },
-      { id: 'so_so', label: '曇り', subtext: 'やや不調 / いつも通り', score: 3, icon: '☁️', color: 'text-slate-500', bg: 'bg-slate-50 border-slate-200 hover:bg-slate-100/60', activeBg: 'bg-slate-700 text-white border-slate-800' },
-      { id: 'poor', label: '雨', subtext: '不調・無理のない範囲で', score: 2, icon: '🌧️', color: 'text-indigo-500', bg: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100/60', activeBg: 'bg-indigo-600 text-white border-indigo-700' },
-      { id: 'bad', label: '大雨', subtext: '辛い / 調整が必要', score: 1, icon: '⚡', color: 'text-rose-500', bg: 'bg-rose-50 border-rose-200 hover:bg-rose-100/60', activeBg: 'bg-rose-600 text-white border-rose-700' },
+      { id: 'great', label: '快晴', subtext: 'とても調子が良い', score: 5, icon: '☀️', bg: 'bg-amber-50 border-amber-200 hover:bg-amber-100/60', activeBg: 'bg-amber-500 text-white border-amber-600' },
+      { id: 'good', label: '晴れ', subtext: '普段通り・良好', score: 4, icon: '🌤️', bg: 'bg-sky-50 border-sky-200 hover:bg-sky-100/60', activeBg: 'bg-sky-600 text-white border-sky-700' },
+      { id: 'so_so', label: '曇り', subtext: 'やや不調 / いつも通り', score: 3, icon: '☁️', bg: 'bg-slate-50 border-slate-200 hover:bg-slate-100/60', activeBg: 'bg-slate-700 text-white border-slate-800' },
+      { id: 'poor', label: '雨', subtext: '不調・無理のない範囲で', score: 2, icon: '🌧️', bg: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100/60', activeBg: 'bg-indigo-600 text-white border-indigo-700' },
+      { id: 'bad', label: '大雨', subtext: '辛い / 調整が必要', score: 1, icon: '⚡', bg: 'bg-rose-50 border-rose-200 hover:bg-rose-100/60', activeBg: 'bg-rose-600 text-white border-rose-700' },
     ];
 
-    // アイコンなしのサポート希望オプション
     const REQUEST_OPTIONS = [
       { id: 'normal', label: '通常通りでOK', desc: '特別な配慮や業務変更は必要ありません' },
       { id: 'watch', label: '様子を見ながら進めたい', desc: '少し自分のペースで業務を進めます' },
@@ -35,9 +38,9 @@
     ];
 
     const DEFAULT_MEMBERS = [
-      { id: 'm1', name: '山田 太郎', role: 'データ入力担当' },
-      { id: 'm2', name: '佐藤 花子', role: 'Webデザイン補助' },
-      { id: 'm3', name: '鈴木 一郎', role: '軽作業・梱包担当' },
+      { id: 'm1', name: '山田 太郎' },
+      { id: 'm2', name: '佐藤 花子' },
+      { id: 'm3', name: '鈴木 一郎' },
     ];
 
     function App() {
@@ -48,33 +51,59 @@
       const [selectedCondition, setSelectedCondition] = useState('good');
       const [selectedRequest, setSelectedRequest] = useState('normal');
       const [memoText, setMemoText] = useState('');
-      const [isSubmitted, setIsSubmitted] = useState(false);
-      const [records, setRecords] = useState({});
-      const [members] = useState(DEFAULT_MEMBERS);
+      const [loading, setLoading] = useState(false);
+      const [records, setRecords] = useState([]);
 
-      const handleSubmit = (e) => {
-        e.preventDefault();
-        const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        
-        setRecords(prev => ({
-          ...prev,
-          [selectedDate]: {
-            ...(prev[selectedDate] || {}),
-            [currentMemberId]: {
-              condition: selectedCondition,
-              request: selectedRequest,
-              memo: memoText,
-              time: timeStr,
-              status: 'pending'
-            }
-          }
-        }));
-        setIsSubmitted(true);
-        alert('チェックイン内容を送信・保存しました！');
+      const currentMember = DEFAULT_MEMBERS.find(m => m.id === currentMemberId) || DEFAULT_MEMBERS[0];
+
+      // Supabaseから全データの取得
+      const fetchRecords = async () => {
+        setLoading(true);
+        const { data, error } = await supabase
+          .from('condition_records')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('取得エラー:', error);
+        } else {
+          setRecords(data || []);
+        }
+        setLoading(false);
       };
 
-      const currentMember = members.find(m => m.id === currentMemberId) || members[0];
+      useEffect(() => {
+        fetchRecords();
+      }, []);
+
+      // データ送信処理
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setLoading(true);
+
+        const payload = {
+          date: selectedDate,
+          member_id: currentMember.id,
+          member_name: currentMember.name,
+          condition: selectedCondition,
+          request: selectedRequest,
+          memo: memoText
+        };
+
+        const { error } = await supabase
+          .from('condition_records')
+          .insert([payload]);
+
+        setLoading(false);
+
+        if (error) {
+          alert('保存に失敗しました: ' + error.message);
+        } else {
+          alert('チェックイン内容を送信・保存しました！');
+          setMemoText('');
+          fetchRecords(); // 最新データに更新
+        }
+      };
 
       return (
         <div className="min-h-screen bg-slate-50/70 text-slate-800 font-sans text-base">
@@ -103,7 +132,7 @@
                   チェックイン
                 </button>
                 <button
-                  onClick={() => setActiveTab('manager')}
+                  onClick={() => { setActiveTab('manager'); fetchRecords(); }}
                   className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
                     activeTab === 'manager' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'
                   }`}
@@ -117,7 +146,6 @@
           <main className="max-w-3xl mx-auto px-4 py-8">
             {activeTab === 'employee' ? (
               <div className="space-y-6">
-                {/* メンバー選択（アイコンなし） */}
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
                   <span className="font-bold text-slate-700 text-base">対象メンバー:</span>
                   <select
@@ -125,13 +153,12 @@
                     onChange={(e) => setCurrentMemberId(e.target.value)}
                     className="p-2.5 border border-slate-200 rounded-xl font-bold text-base bg-slate-50"
                   >
-                    {members.map(m => (
+                    {DEFAULT_MEMBERS.map(m => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
                   </select>
                 </div>
 
-                {/* Banner（アイコンなし） */}
                 <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg space-y-2">
                   <div className="text-sm bg-white/20 inline-block px-3 py-1 rounded-full font-semibold">
                     {selectedDate} デイリーチェックイン
@@ -171,7 +198,7 @@
                     </div>
                   </div>
 
-                  {/* Step 2: Request (名称変更 & アイコンなし) */}
+                  {/* Step 2: Request */}
                   <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
                     <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                       <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">2</span>
@@ -217,17 +244,63 @@
 
                   <button
                     type="submit"
-                    className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-2xl shadow-lg text-lg transition-all"
+                    disabled={loading}
+                    className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-2xl shadow-lg text-lg transition-all disabled:opacity-50"
                   >
-                    {isSubmitted ? '更新して送信する' : '本日の体調を記録して送信'}
+                    {loading ? '送信中...' : '本日の体調を記録して送信'}
                   </button>
                 </form>
               </div>
             ) : (
-              /* ダッシュボード */
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                <h2 className="font-bold text-xl text-slate-800">チームコンディション一覧</h2>
-                <p className="text-base text-slate-500">本日のチェックインデータがここに集約されます。</p>
+              /* ダッシュボード（リアルタイム反映） */
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-bold text-xl text-slate-800">チームコンディション一覧</h2>
+                    <button 
+                      onClick={fetchRecords} 
+                      className="px-3 py-1.5 text-sm bg-slate-100 hover:bg-slate-200 font-bold rounded-lg text-slate-700 transition"
+                    >
+                      🔄 最新情報に更新
+                    </button>
+                  </div>
+                  <p className="text-sm text-slate-500">Supabaseに保存された最新のチェックイン一覧です。</p>
+
+                  {loading ? (
+                    <div className="text-center py-8 text-slate-500 font-bold">読み込み中...</div>
+                  ) : records.length === 0 ? (
+                    <div className="text-center py-8 text-slate-400">まだ記録はありません。</div>
+                  ) : (
+                    <div className="space-y-3">
+                      {records.map((rec) => {
+                        const cond = CONDITION_OPTIONS.find(c => c.id === rec.condition);
+                        const req = REQUEST_OPTIONS.find(r => r.id === rec.request);
+                        return (
+                          <div key={rec.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-4">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-900">{rec.member_name}</span>
+                                <span className="text-xs text-slate-400">{rec.date}</span>
+                              </div>
+                              <div className="text-sm text-slate-700 font-semibold">
+                                希望: {req ? req.label : rec.request}
+                              </div>
+                              {rec.memo && (
+                                <div className="text-xs bg-white p-2 rounded-lg border border-slate-200 text-slate-600 mt-1">
+                                  {rec.memo}
+                                </div>
+                              )}
+                            </div>
+                            <div className="text-center shrink-0">
+                              <span className="text-3xl">{cond ? cond.icon : '❓'}</span>
+                              <div className="text-xs font-bold text-slate-600 mt-1">{cond ? cond.label : rec.condition}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </main>
