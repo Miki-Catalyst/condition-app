@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>mirai condition</title>
+  <title>体調管理アプリ</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-50 text-slate-800">
+<body class="bg-slate-50 text-slate-800 antialiased">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -42,7 +42,6 @@
 
       const cleanUrl = (url) => url ? url.replace(/\s+/g, '').trim() : '';
 
-      // Supabase初期化 & データ取得
       useEffect(() => {
         const sUrl = cleanUrl(supabaseUrl);
         const sKey = supabaseKey ? supabaseKey.trim() : '';
@@ -53,11 +52,10 @@
             setIsConnected(true);
             setErrorMessage('');
             
-            // 既存データの読み込み
             client.from('records').select('*').order('created_at', { ascending: false })
               .then(({ data, error }) => {
                 if (error) {
-                  setErrorMessage('DB読み込みエラー: ' + error.message);
+                  setErrorMessage('データ読み込みエラー: ' + error.message);
                 } else if (data) {
                   setRecords(data);
                 }
@@ -92,11 +90,11 @@
         const currentMember = members.find(m => m.id === selectedMemberId);
 
         const aiResponses = {
-          1: '今日はとてもお疲れのようですね。無理をせず休息をとってください。',
-          2: '少し調子が上がらない日ですね。焦らずマイペースに過ごしましょう。',
-          3: 'いつも通りの調子ですね！本日もマイペースに進めていきましょう。',
-          4: '調子が良さそうで何よりです！適度に休憩を取りながら頑張りましょう。',
-          5: '絶好調ですね！充実した1日にしていきましょう！'
+          1: '今日はかなりお疲れのようです。無理をせず、早めの休息を意識してくださいね。',
+          2: '少し不調気味ですね。優先順位の低いタスクは後回しにして無理なく進めましょう。',
+          3: 'いつも通りのコンディションですね！マイペースに本日も乗り切っていきましょう。',
+          4: '調子が良さそうで素晴らしいです！集中力を発揮して良い一日にしましょう。',
+          5: '絶好調ですね！新しいチャレンジや難度の高いタスクに取り組むのに最適な日です！'
         };
 
         const newRecord = {
@@ -111,7 +109,6 @@
           status: '未対応'
         };
 
-        // Supabaseへ保存
         if (supabaseClient) {
           const { error } = await supabaseClient.from('records').upsert([newRecord]);
           if (error) {
@@ -124,99 +121,120 @@
         setRecords(prev => [newRecord, ...prev.filter(r => !(r.member_id === selectedMemberId && r.date === today))]);
         setTodayRecord(newRecord);
         setNote('');
-        alert('チェックインを送信しました！');
+        alert('チェックインを正常に送信しました！');
       };
 
-      const getWeatherLabel = (score) => {
+      const getWeatherBadge = (score) => {
         switch(Number(score)) {
-          case 5: return '☀️ 快晴 (絶好調)';
-          case 4: return '🌤️ 晴れ (良い)';
-          case 3: return '☁️ 曇り (普通)';
-          case 2: return '🌧️ 雨 (イマイチ)';
-          case 1: return '⚡ 嵐 (つらい)';
-          default: return '未選択';
+          case 5: return { icon: '☀️', text: '快晴 (絶好調)', bg: 'bg-amber-50 text-amber-700 border-amber-200' };
+          case 4: return { icon: '🌤️', text: '晴れ (好調)', bg: 'bg-sky-50 text-sky-700 border-sky-200' };
+          case 3: return { icon: '☁️', text: '曇り (普通)', bg: 'bg-slate-100 text-slate-700 border-slate-200' };
+          case 2: return { icon: '🌧️', text: '雨 (やや不調)', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          case 1: return { icon: '⚡', text: '嵐 (つらい)', bg: 'bg-rose-50 text-rose-700 border-rose-200' };
+          default: return { icon: '❓', text: '未選択', bg: 'bg-slate-50 text-slate-500 border-slate-200' };
         }
       };
 
       return (
-        <div className="min-h-screen pb-12">
-          <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
+        <div className="min-h-screen bg-slate-50/50 pb-16">
+          {/* ヘッダー */}
+          <header className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-30 shadow-sm">
             <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <div className="bg-emerald-500 text-white p-2 rounded-xl font-bold">♥</div>
+              <div className="flex items-center space-x-3">
+                <div className="bg-emerald-500 text-white w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md shadow-emerald-200">
+                  ♥
+                </div>
                 <div>
-                  <h1 className="font-bold text-lg text-slate-800 leading-none">mirai condition</h1>
-                  <p className="text-xs text-slate-500 mt-0.5">体調・コンディション管理</p>
+                  <h1 className="font-bold text-slate-800 leading-none text-base">体調管理アプリ</h1>
+                  <p className="text-xs text-slate-400 mt-1">コンディション＆サポート管理</p>
                 </div>
               </div>
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => setViewMode(viewMode === 'member' ? 'admin' : 'member')}
-                  className="text-xs px-3 py-1.5 rounded-lg border bg-slate-50 font-medium"
+                  className="text-xs px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-600 hover:bg-slate-50 transition shadow-sm"
                 >
-                  {viewMode === 'member' ? 'ダッシュボードへ' : '入力画面へ'}
+                  {viewMode === 'member' ? 'ダッシュボード' : '入力画面'}
                 </button>
                 <button
                   onClick={() => setShowSettings(true)}
-                  className={`p-2 rounded-lg border text-xs font-bold ${
-                    isConnected ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'border-slate-200 text-slate-500'
+                  className={`px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center space-x-1 ${
+                    isConnected 
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-600' 
+                      : 'bg-amber-50 border-amber-200 text-amber-600'
                   }`}
                 >
-                  ⚙️ 設定
+                  <span>設定</span>
                 </button>
               </div>
             </div>
           </header>
 
-          {/* エラーアラート表示 */}
+          {/* エラーアラート */}
           {errorMessage && (
-            <div className="max-w-4xl mx-auto m-4 p-3 bg-rose-100 border border-rose-300 text-rose-700 rounded-xl text-xs font-bold">
+            <div className="max-w-4xl mx-auto m-4 p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-bold shadow-sm">
               ⚠️ {errorMessage}
             </div>
           )}
 
+          {/* 設定モーダル */}
           {showSettings && (
             <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
-                <h2 className="font-bold text-lg">Supabase DB設定</h2>
+              <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5">
                 <div>
-                  <label className="text-xs font-bold text-slate-600">Project URL</label>
-                  <input
-                    type="text"
-                    value={supabaseUrl}
-                    onChange={e => setSupabaseUrl(e.target.value)}
-                    className="w-full border p-2 rounded mt-1 text-sm"
-                    placeholder="https://xxxx.supabase.co"
-                  />
+                  <h2 className="font-bold text-lg text-slate-800">データベース設定</h2>
+                  <p className="text-xs text-slate-400 mt-1">Supabaseとの接続情報を設定します</p>
                 </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-600">anon API Key (eyJ...から始まるキー)</label>
-                  <input
-                    type="password"
-                    value={supabaseKey}
-                    onChange={e => setSupabaseKey(e.target.value)}
-                    className="w-full border p-2 rounded mt-1 text-sm"
-                  />
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">Project URL</label>
+                    <input
+                      type="text"
+                      value={supabaseUrl}
+                      onChange={e => setSupabaseUrl(e.target.value)}
+                      className="w-full border border-slate-200 p-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      placeholder="https://xxxx.supabase.co"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-600 mb-1 block">anon API Key</label>
+                    <input
+                      type="password"
+                      value={supabaseKey}
+                      onChange={e => setSupabaseKey(e.target.value)}
+                      className="w-full border border-slate-200 p-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
                 </div>
-                <button
-                  onClick={saveSettings}
-                  className="w-full bg-emerald-600 text-white font-bold py-2 rounded-lg"
-                >
-                  保存して接続
-                </button>
+                <div className="flex space-x-2 pt-2">
+                  <button
+                    onClick={() => setShowSettings(false)}
+                    className="w-1/3 border border-slate-200 text-slate-600 font-bold py-2.5 rounded-xl text-sm hover:bg-slate-50"
+                  >
+                    閉じる
+                  </button>
+                  <button
+                    onClick={saveSettings}
+                    className="w-2/3 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm hover:bg-emerald-700 shadow-md shadow-emerald-200"
+                  >
+                    保存して接続
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
+          {/* メインコンテンツ */}
           <main className="max-w-4xl mx-auto p-4 space-y-6">
             {viewMode === 'member' ? (
               <div className="space-y-6">
-                <div className="bg-white p-4 rounded-xl border flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-600">対象メンバー:</label>
+                {/* メンバー切り替え */}
+                <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-500">対象メンバー:</label>
                   <select
                     value={selectedMemberId}
                     onChange={e => setSelectedMemberId(e.target.value)}
-                    className="px-3 py-1 border rounded-lg text-sm bg-white font-medium"
+                    className="px-3 py-1.5 border border-slate-200 rounded-xl text-sm bg-slate-50 font-bold text-slate-700 focus:outline-none"
                   >
                     {members.map(m => (
                       <option key={m.id} value={m.id}>{m.name} ({m.system})</option>
@@ -225,55 +243,76 @@
                 </div>
 
                 {todayRecord ? (
-                  <div className="bg-white p-6 rounded-2xl border space-y-4 shadow-sm">
-                    <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-bold text-sm">
-                      ✓ 本日のチェックインは完了しています
+                  /* 送信完了後のカード表示 */
+                  <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-5">
+                    <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl font-bold text-sm flex items-center space-x-2">
+                      <span>本日のチェックインは送信済みです</span>
                     </div>
-                    <div>
-                      <span className="text-xs text-slate-400 font-bold">本日のお天気スコア</span>
-                      <div className="text-lg font-bold mt-1">{getWeatherLabel(todayRecord.weather_score)}</div>
+
+                    <div className="space-y-2">
+                      <span className="text-xs text-slate-400 font-bold">本日選択したコンディション</span>
+                      <div className="flex items-center space-x-3">
+                        <div className="text-3xl">{getWeatherBadge(todayRecord.weather_score).icon}</div>
+                        <div>
+                          <div className="font-bold text-slate-800">{getWeatherBadge(todayRecord.weather_score).text}</div>
+                          <div className="text-xs text-slate-400">希望サポート: {todayRecord.support_type}</div>
+                        </div>
+                      </div>
                     </div>
+
                     {todayRecord.ai_response && (
-                      <div className="bg-slate-50 p-4 rounded-xl border text-sm text-slate-700">
-                        <span className="font-bold text-emerald-600 block mb-1">✨ AIからのメッセージ</span>
-                        {todayRecord.ai_response}
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1">
+                        <span className="font-bold text-xs text-emerald-600 block">AIからのサポートメッセージ</span>
+                        <p className="text-sm text-slate-700 leading-relaxed">{todayRecord.ai_response}</p>
                       </div>
                     )}
+
                     <button
                       onClick={() => setTodayRecord(null)}
-                      className="w-full py-2 border text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-50"
+                      className="w-full py-2.5 border border-slate-200 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-50 transition"
                     >
-                      回答を再編集する
+                      内容を再編集する
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl border shadow-sm space-y-6">
+                  /* 入力フォーム */
+                  <form onSubmit={handleSubmit} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-6">
                     <div>
-                      <label className="block font-bold text-slate-800 mb-2">1. 今日のお天気（コンディション）</label>
+                      <label className="block font-bold text-slate-800 mb-3 text-sm">1. 今日のお天気（コンディション）</label>
                       <div className="grid grid-cols-5 gap-2">
-                        {[1, 2, 3, 4, 5].map(score => (
-                          <button
-                            key={score}
-                            type="button"
-                            onClick={() => setWeatherScore(score)}
-                            className={`p-3 rounded-xl border text-center font-bold text-lg ${
-                              weatherScore === score ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500' : 'border-slate-200'
-                            }`}
-                          >
-                            {score === 5 ? '☀️' : score === 4 ? '🌤️' : score === 3 ? '☁️' : score === 2 ? '🌧️' : '⚡'}
-                            <div className="text-xs font-normal mt-1">{score}</div>
-                          </button>
-                        ))}
+                        {[1, 2, 3, 4, 5].map(score => {
+                          const badge = getWeatherBadge(score);
+                          const isSelected = Number(weatherScore) === score;
+                          return (
+                            <button
+                              key={score}
+                              type="button"
+                              onClick={() => setWeatherScore(score)}
+                              className={`p-3 rounded-2xl border transition text-center ${
+                                isSelected 
+                                  ? 'border-emerald-500 bg-emerald-50/50 ring-2 ring-emerald-500/20' 
+                                  : 'border-slate-100 hover:border-slate-200 bg-white'
+                              }`}
+                            >
+                              <div className="text-2xl">{badge.icon}</div>
+                              <div className="text-xs font-bold text-slate-600 mt-1">{score}</div>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <p className="text-center text-xs text-slate-500 font-bold mt-2">{getWeatherLabel(weatherScore)}</p>
+                      <div className="mt-3 text-center">
+                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold border ${getWeatherBadge(weatherScore).bg}`}>
+                          {getWeatherBadge(weatherScore).text}
+                        </span>
+                      </div>
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-800 mb-2">2. 希望するサポート</label>
+                      <label className="block font-bold text-slate-800 mb-2 text-sm">2. 希望するサポート</label>
                       <select
                         value={supportType}
                         onChange={e => setSupportType(e.target.value)}
-                        className="w-full p-2.5 border rounded-xl text-sm"
+                        className="w-full p-3 border border-slate-200 rounded-xl text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       >
                         <option value="特に必要なし">特に必要なし (通常通り)</option>
                         <option value="話を聞いてほしい">話を聞いてほしい</option>
@@ -283,19 +322,19 @@
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-800 mb-2">3. 一言メモ（任意）</label>
+                      <label className="block font-bold text-slate-800 mb-2 text-sm">3. 一言メモ（任意）</label>
                       <textarea
                         rows={3}
-                        placeholder="体調の詳細があれば記入してください..."
+                        placeholder="体調の詳細や連絡事項があれば記入してください..."
                         value={note}
                         onChange={e => setNote(e.target.value)}
-                        className="w-full p-3 border rounded-xl text-sm"
+                        className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                     </div>
 
                     <button
                       type="submit"
-                      className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition"
+                      className="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-2xl hover:bg-emerald-700 transition shadow-lg shadow-emerald-200 text-sm"
                     >
                       チェックインを送信
                     </button>
@@ -303,32 +342,46 @@
                 )}
               </div>
             ) : (
+              /* 管理ダッシュボード */
               <div className="space-y-6">
-                <div className="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
-                  <h2 className="font-bold text-lg">チームコンディション概況</h2>
-                  <div className="bg-purple-50 border border-purple-200 p-4 rounded-xl text-sm text-purple-900">
-                    ✨ 蓄積されたデータの管理・確認ができます。
+                <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center justify-between">
+                  <div>
+                    <h2 className="font-bold text-base text-slate-800">コンディション・データ蓄積一覧</h2>
+                    <p className="text-xs text-slate-400 mt-0.5">保存された全データ ({records.length}件)</p>
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-                  <div className="p-4 border-b font-bold text-slate-800">蓄積データ一覧 ({records.length}件)</div>
-                  <div className="divide-y">
-                    {records.length === 0 ? (
-                      <div className="p-6 text-center text-slate-400 text-sm">データがありません</div>
-                    ) : (
-                      records.map(r => (
-                        <div key={r.id} className="p-4 space-y-2">
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden divide-y divide-slate-100">
+                  {records.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 text-sm font-medium">
+                      データが蓄積されていません
+                    </div>
+                  ) : (
+                    records.map(r => {
+                      const badge = getWeatherBadge(r.weather_score);
+                      return (
+                        <div key={r.id} className="p-4 space-y-2 hover:bg-slate-50/50 transition">
                           <div className="flex justify-between items-center">
-                            <span className="font-bold text-slate-800">{r.member_name}</span>
+                            <div className="flex items-center space-x-2">
+                              <span className="font-bold text-slate-800 text-sm">{r.member_name}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.bg}`}>
+                                {badge.icon} {badge.text}
+                              </span>
+                            </div>
                             <span className="text-xs text-slate-400">{r.date}</span>
                           </div>
-                          <div className="text-sm font-medium">{getWeatherLabel(r.weather_score)}</div>
-                          {r.note && <p className="text-xs bg-slate-50 p-2 rounded text-slate-600">メモ: {r.note}</p>}
+                          <div className="text-xs text-slate-500">
+                            サポート希望: <span className="font-bold text-slate-700">{r.support_type}</span>
+                          </div>
+                          {r.note && (
+                            <p className="text-xs bg-slate-50 p-2.5 rounded-xl text-slate-600 border border-slate-100">
+                              {r.note}
+                            </p>
+                          )}
                         </div>
-                      ))
-                    )}
-                  </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}
