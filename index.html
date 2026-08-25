@@ -9,34 +9,31 @@
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Chart.js（推移グラフ用） -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-slate-50/70 text-slate-800 antialiased min-h-screen text-base">
+<body class="bg-slate-50/70 text-slate-900 antialiased min-h-screen text-base">
   <div id="root"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    // Supabaseの設定（※ご自身の情報に置き換えてください）
     const SUPABASE_URL = 'https://yaibgjuxxfmgihnkjrtf.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhaWJnanV4eGZtZ2lobmtqcnRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczNzcwNDgsImV4cCI6MjEwMjk1MzA0OH0.ygxeg0v26UJDuE6bvVfgdfT4g0CPw_AXrKtiB7BQLkU';
     const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 日本時間（JST）でYYYY-MM-DDを取得する関数
     const getJSTDateString = () => {
       const now = new Date();
-      const jstOffset = 9 * 60; // 日本時間はUTC+9
+      const jstOffset = 9 * 60;
       const jstDate = new Date(now.getTime() + (jstOffset + now.getTimezoneOffset()) * 60000);
       return jstDate.toISOString().split('T')[0];
     };
 
     const CONDITION_OPTIONS = [
-      { id: 'great', label: '快晴', subtext: 'とても調子が良い', score: 5, icon: '☀️', bg: 'bg-amber-50 border-amber-200 hover:bg-amber-100/60', activeBg: 'bg-amber-500 text-white border-amber-600' },
-      { id: 'good', label: '晴れ', subtext: '普段通り・良好', score: 4, icon: '🌤️', bg: 'bg-sky-50 border-sky-200 hover:bg-sky-100/60', activeBg: 'bg-sky-600 text-white border-sky-700' },
-      { id: 'so_so', label: '曇り', subtext: 'やや不調 / いつも通り', score: 3, icon: '☁️', bg: 'bg-slate-50 border-slate-200 hover:bg-slate-100/60', activeBg: 'bg-slate-700 text-white border-slate-800' },
-      { id: 'poor', label: '雨', subtext: '不調・無理のない範囲で', score: 2, icon: '🌧️', bg: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100/60', activeBg: 'bg-indigo-600 text-white border-indigo-700' },
-      { id: 'bad', label: '大雨', subtext: '辛い / 調整が必要', score: 1, icon: '⚡', bg: 'bg-rose-50 border-rose-200 hover:bg-rose-100/60', activeBg: 'bg-rose-600 text-white border-rose-700' },
+      { id: 'great', label: '快晴', subtext: 'とても調子が良い', score: 5, icon: '☀️', bg: 'bg-amber-50 border-amber-300 hover:bg-amber-100/80 text-amber-950', activeBg: 'bg-amber-600 text-white border-amber-700' },
+      { id: 'good', label: '晴れ', subtext: '普段通り・良好', score: 4, icon: '🌤️', bg: 'bg-sky-50 border-sky-300 hover:bg-sky-100/80 text-sky-950', activeBg: 'bg-sky-700 text-white border-sky-800' },
+      { id: 'so_so', label: '曇り', subtext: 'やや不調 / いつも通り', score: 3, icon: '☁️', bg: 'bg-slate-100 border-slate-300 hover:bg-slate-200/80 text-slate-950', activeBg: 'bg-slate-800 text-white border-slate-900' },
+      { id: 'poor', label: '雨', subtext: '不調・無理のない範囲で', score: 2, icon: '🌧️', bg: 'bg-indigo-50 border-indigo-300 hover:bg-indigo-100/80 text-indigo-950', activeBg: 'bg-indigo-700 text-white border-indigo-800' },
+      { id: 'bad', label: '大雨', subtext: '辛い / 調整が必要', score: 1, icon: '⚡', bg: 'bg-rose-50 border-rose-300 hover:bg-rose-100/80 text-rose-950', activeBg: 'bg-rose-700 text-white border-rose-800' },
     ];
 
     const REQUEST_OPTIONS = [
@@ -62,18 +59,18 @@
       const [selectedRequest, setSelectedRequest] = useState('normal');
       const [memoText, setMemoText] = useState('');
       const [loading, setLoading] = useState(false);
+      const [statusMessage, setStatusMessage] = useState('');
       const [records, setRecords] = useState([]);
 
-      // 管理者画面用のフィルター状態
       const [selectedManagerMember, setSelectedManagerMember] = useState('all');
       const chartRef = useRef(null);
       const chartInstance = useRef(null);
 
       const currentMember = DEFAULT_MEMBERS.find(m => m.id === currentMemberId) || DEFAULT_MEMBERS[0];
 
-      // 全データ取得
       const fetchRecords = async () => {
         setLoading(true);
+        setStatusMessage('データを読み込み中です。');
         const { data, error } = await supabase
           .from('condition_records')
           .select('*')
@@ -81,8 +78,10 @@
 
         if (error) {
           console.error('取得エラー:', error);
+          setStatusMessage('データの取得に失敗しました。');
         } else {
           setRecords(data || []);
+          setStatusMessage('データを最新状態に更新しました。');
         }
         setLoading(false);
       };
@@ -91,13 +90,13 @@
         fetchRecords();
       }, []);
 
-      // データ送信処理
       const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setStatusMessage('送信中です。しばらくお待ちください。');
 
         const payload = {
-          date: selectedDate, // 日本時間日付
+          date: selectedDate,
           member_id: currentMember.id,
           member_name: currentMember.name,
           condition: selectedCondition,
@@ -113,23 +112,22 @@
 
         if (error) {
           alert('保存に失敗しました: ' + error.message);
+          setStatusMessage('保存に失敗しました。');
         } else {
           alert('チェックイン内容を送信・保存しました！');
+          setStatusMessage('チェックイン内容の送信が完了しました。');
           setMemoText('');
           fetchRecords();
         }
       };
 
-      // 推移グラフの描画（管理者画面）
       useEffect(() => {
         if (activeTab !== 'manager' || !chartRef.current) return;
 
-        // 選択されたメンバーのデータをフィルタリング
         const filtered = selectedManagerMember === 'all' 
           ? records 
           : records.filter(r => r.member_id === selectedManagerMember);
 
-        // 日付順にソートしてスコア化
         const labels = filtered.map(r => r.date);
         const dataScores = filtered.map(r => {
           const cond = CONDITION_OPTIONS.find(c => c.id === r.condition);
@@ -146,10 +144,10 @@
           data: {
             labels: labels,
             datasets: [{
-              label: 'コンディションスコア (5:快晴 〜 1:大雨)',
+              label: 'コンディションスコア',
               data: dataScores,
-              borderColor: '#059669',
-              backgroundColor: 'rgba(5, 150, 105, 0.1)',
+              borderColor: '#047857',
+              backgroundColor: 'rgba(4, 120, 87, 0.1)',
               borderWidth: 3,
               fill: true,
               tension: 0.3,
@@ -168,7 +166,7 @@
                   stepSize: 1,
                   callback: (value) => {
                     const cond = CONDITION_OPTIONS.find(c => c.score === value);
-                    return cond ? `${cond.icon} ${cond.label}` : value;
+                    return cond ? `${cond.label}` : value;
                   }
                 }
               }
@@ -178,174 +176,190 @@
       }, [activeTab, selectedManagerMember, records]);
 
       return (
-        <div className="min-h-screen bg-slate-50/70 text-slate-800 font-sans text-base">
+        <div className="min-h-screen bg-slate-50/70 text-slate-900 font-sans text-base">
+          {/* 視覚障害者用 ライブリージョン通知エリア */}
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {statusMessage}
+          </div>
+
           {/* HEADER */}
-          <header className="bg-white/90 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-30 shadow-xs">
+          <header className="bg-white border-b border-emerald-200 sticky top-0 z-30 shadow-sm" role="banner">
             <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-emerald-700 flex items-center justify-center text-white shadow-md text-2xl font-bold">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-700 flex items-center justify-center text-white shadow-md text-2xl font-bold" aria-hidden="true">
                   ♥
                 </div>
                 <div>
                   <h1 className="font-extrabold text-slate-900 text-xl tracking-tight">
                     体調管理アプリ
                   </h1>
-                  <p className="text-sm text-slate-500">デイリー体調管理Webシステム</p>
+                  <p className="text-sm text-slate-600">デイリー体調管理Webシステム</p>
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setActiveTab('employee')}
-                  className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
-                    activeTab === 'employee' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  チェックイン
-                </button>
-                <button
-                  onClick={() => { setActiveTab('manager'); fetchRecords(); }}
-                  className={`px-4 py-2 rounded-xl font-bold text-sm transition-all ${
-                    activeTab === 'manager' ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  ダッシュボード
-                </button>
-              </div>
+              <nav aria-label="メインナビゲーション">
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('employee')}
+                    aria-current={activeTab === 'employee' ? 'page' : undefined}
+                    className={`px-4 py-2 rounded-xl font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                      activeTab === 'employee' ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                    }`}
+                  >
+                    チェックイン
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('manager'); fetchRecords(); }}
+                    aria-current={activeTab === 'manager' ? 'page' : undefined}
+                    className={`px-4 py-2 rounded-xl font-bold text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                      activeTab === 'manager' ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                    }`}
+                  >
+                    ダッシュボード
+                  </button>
+                </div>
+              </nav>
             </div>
           </header>
 
-          <main className="max-w-3xl mx-auto px-4 py-8">
+          <main className="max-w-3xl mx-auto px-4 py-8" role="main">
             {activeTab === 'employee' ? (
               <div className="space-y-6">
-                <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg space-y-2">
-                  <div className="text-sm bg-white/20 inline-block px-3 py-1 rounded-full font-semibold">
-                    日付: {selectedDate} (JST)
+                <div className="bg-emerald-800 rounded-3xl p-6 text-white shadow-lg space-y-2">
+                  <div className="text-sm bg-emerald-950/60 text-white inline-block px-3 py-1 rounded-full font-bold">
+                    日付: {selectedDate} (日本時間)
                   </div>
                   <h2 className="text-2xl font-black">おはようございます、{currentMember.name} さん</h2>
-                  <p className="text-sm text-emerald-100">現在の気分や体調を直感で選んで教えてください。</p>
+                  <p className="text-sm text-emerald-50">現在の気分や体調を直感で選んで教えてください。</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Step 1: Condition (レスポンシブ: スマホ縦並び、PC横並び) */}
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">1</span>
+                  {/* Step 1: Condition */}
+                  <fieldset className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
+                    <legend className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
+                      <span className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-black" aria-hidden="true">1</span>
                       本日のコンディション（お天気スコア）
-                    </h3>
+                    </legend>
 
-                    {/* スマホ(1列) 〜 PC(5列) のレスポンシブグリッド */}
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="本日のコンディション">
                       {CONDITION_OPTIONS.map((item) => {
                         const isSelected = selectedCondition === item.id;
                         return (
                           <button
                             key={item.id}
                             type="button"
+                            role="radio"
+                            aria-checked={isSelected}
                             onClick={() => setSelectedCondition(item.id)}
-                            className={`p-4 rounded-2xl border transition-all flex sm:flex-col items-center justify-start sm:justify-center gap-4 sm:gap-2 ${
-                              isSelected ? item.activeBg + ' shadow-md ring-2 ring-emerald-500/30' : item.bg
+                            className={`p-4 rounded-2xl border transition-all flex sm:flex-col items-center justify-start sm:justify-center gap-4 sm:gap-2 focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                              isSelected ? item.activeBg + ' shadow-md ring-2 ring-emerald-600' : item.bg
                             }`}
                           >
-                            <span className="text-4xl">{item.icon}</span>
+                            <span className="text-4xl" aria-hidden="true">{item.icon}</span>
                             <div className="text-left sm:text-center">
                               <div className="font-extrabold text-lg">{item.label}</div>
-                              <div className={`text-xs mt-0.5 ${isSelected ? 'text-white/90' : 'text-slate-500'}`}>{item.subtext}</div>
+                              <div className={`text-xs mt-0.5 ${isSelected ? 'text-white' : 'text-slate-700'}`}>{item.subtext}</div>
                             </div>
                           </button>
                         );
                       })}
                     </div>
-                  </div>
+                  </fieldset>
 
                   {/* Step 2: Request */}
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-                    <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">2</span>
+                  <fieldset className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
+                    <legend className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
+                      <span className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-black" aria-hidden="true">2</span>
                       サポート・配慮の希望
-                    </h3>
+                    </legend>
 
-                    <div className="space-y-2.5">
+                    <div className="space-y-2.5" role="radiogroup" aria-label="サポート・配慮の希望">
                       {REQUEST_OPTIONS.map((req) => {
                         const isSelected = selectedRequest === req.id;
                         return (
                           <button
                             key={req.id}
                             type="button"
+                            role="radio"
+                            aria-checked={isSelected}
                             onClick={() => setSelectedRequest(req.id)}
-                            className={`w-full p-4 rounded-2xl border text-left transition-all ${
-                              isSelected ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/20' : 'bg-white border-slate-200 hover:bg-slate-50'
+                            className={`w-full p-4 rounded-2xl border text-left transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600 ${
+                              isSelected ? 'bg-emerald-50 border-emerald-700 ring-2 ring-emerald-700 font-bold' : 'bg-white border-slate-300 hover:bg-slate-100'
                             }`}
                           >
                             <div>
-                              <div className="font-bold text-base text-slate-800">{req.label}</div>
-                              <div className="text-sm text-slate-500 mt-0.5">{req.desc}</div>
+                              <div className="font-bold text-base text-slate-900">{req.label}</div>
+                              <div className="text-sm text-slate-700 mt-0.5">{req.desc}</div>
                             </div>
                           </button>
                         );
                       })}
                     </div>
-                  </div>
+                  </fieldset>
 
                   {/* Step 3: Memo */}
-                  <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-3">
-                    <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-black">3</span>
+                  <div className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-3">
+                    <label htmlFor="memo-input" className="font-bold text-slate-900 text-base flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center text-sm font-black" aria-hidden="true">3</span>
                       ひとことメモ（自由記述）
-                    </h3>
+                    </label>
                     <textarea
+                      id="memo-input"
                       value={memoText}
                       onChange={(e) => setMemoText(e.target.value)}
                       rows={3}
                       placeholder="体調の詳細や伝えておきたい連絡事項があれば記入してください..."
-                      className="w-full p-4 border border-slate-200 rounded-2xl text-base focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      className="w-full p-4 border border-slate-300 rounded-2xl text-base focus:ring-2 focus:ring-emerald-600 focus:outline-none text-slate-900"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-2xl shadow-lg text-lg transition-all disabled:opacity-50"
+                    className="w-full py-4 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold rounded-2xl shadow-lg text-lg transition-all disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {loading ? '送信中...' : '本日の体調を記録して送信'}
                   </button>
                 </form>
               </div>
             ) : (
-              /* ダッシュボード（担当者別推移グラフ機能付き） */
+              /* ダッシュボード */
               <div className="space-y-6">
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+                <div className="bg-white p-6 rounded-3xl border border-slate-300 shadow-sm space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <h2 className="font-bold text-xl text-slate-800">担当者別 コンディション推移</h2>
-                      <p className="text-sm text-slate-500">時系列のスコア変化から異変や不調の波を把握します。</p>
+                      <h2 className="font-bold text-xl text-slate-900">担当者別 コンディション推移</h2>
+                      <p className="text-sm text-slate-700">時系列のスコア変化から異変や不調の波を把握します。</p>
                     </div>
                     
-                    {/* 担当者フィルター */}
-                    <select
-                      value={selectedManagerMember}
-                      onChange={(e) => setSelectedManagerMember(e.target.value)}
-                      className="p-2.5 border border-slate-200 rounded-xl font-bold text-base bg-slate-50 shrink-0"
-                    >
-                      <option value="all">全員を表示</option>
-                      {DEFAULT_MEMBERS.map(m => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="manager-member-select" className="text-sm font-bold text-slate-800 shrink-0">表示対象:</label>
+                      <select
+                        id="manager-member-select"
+                        value={selectedManagerMember}
+                        onChange={(e) => setSelectedManagerMember(e.target.value)}
+                        className="p-2.5 border border-slate-300 rounded-xl font-bold text-base bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      >
+                        <option value="all">全員を表示</option>
+                        {DEFAULT_MEMBERS.map(m => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
-                  {/* 推移折れ線グラフ */}
-                  <div className="h-64 w-full bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                  <div className="h-64 w-full bg-slate-50 p-4 rounded-2xl border border-slate-200" aria-label="コンディション推移グラフ" role="img">
                     <canvas ref={chartRef}></canvas>
                   </div>
 
-                  {/* 履歴史録リスト */}
-                  <div className="space-y-3 pt-4 border-t border-slate-100">
-                    <h3 className="font-bold text-slate-700 text-base">チェックイン履歴一覧</h3>
+                  <div className="space-y-3 pt-4 border-t border-slate-200">
+                    <h3 className="font-bold text-slate-900 text-base">チェックイン履歴一覧</h3>
                     {loading ? (
-                      <div className="text-center py-8 text-slate-500 font-bold">読み込み中...</div>
+                      <div className="text-center py-8 text-slate-700 font-bold">読み込み中...</div>
                     ) : records.length === 0 ? (
-                      <div className="text-center py-8 text-slate-400">記録がありません。</div>
+                      <div className="text-center py-8 text-slate-600">記録がありません。</div>
                     ) : (
                       <div className="space-y-3">
                         {records
@@ -355,24 +369,24 @@
                             const cond = CONDITION_OPTIONS.find(c => c.id === rec.condition);
                             const req = REQUEST_OPTIONS.find(r => r.id === rec.request);
                             return (
-                              <div key={rec.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-4">
+                              <div key={rec.id} className="p-4 rounded-2xl border border-slate-300 bg-slate-50 flex items-start justify-between gap-4">
                                 <div className="space-y-1">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-bold text-slate-900">{rec.member_name}</span>
-                                    <span className="text-xs text-slate-400">{rec.date}</span>
+                                    <span className="font-bold text-slate-950 text-lg">{rec.member_name}</span>
+                                    <span className="text-xs text-slate-600 font-medium">{rec.date}</span>
                                   </div>
-                                  <div className="text-sm text-slate-700 font-semibold">
+                                  <div className="text-sm text-slate-800 font-semibold">
                                     希望: {req ? req.label : rec.request}
                                   </div>
                                   {rec.memo && (
-                                    <div className="text-xs bg-white p-2 rounded-lg border border-slate-200 text-slate-600 mt-1">
+                                    <div className="text-xs bg-white p-2 rounded-lg border border-slate-300 text-slate-800 mt-1">
                                       {rec.memo}
                                     </div>
                                   )}
                                 </div>
                                 <div className="text-center shrink-0">
-                                  <span className="text-3xl">{cond ? cond.icon : '❓'}</span>
-                                  <div className="text-xs font-bold text-slate-600 mt-1">{cond ? cond.label : rec.condition}</div>
+                                  <span className="text-3xl" aria-hidden="true">{cond ? cond.icon : '❓'}</span>
+                                  <div className="text-xs font-bold text-slate-800 mt-1">{cond ? cond.label : rec.condition}</div>
                                 </div>
                               </div>
                             );
