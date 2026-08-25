@@ -237,11 +237,11 @@
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* Step 1: Condition */}
-                  <fieldset className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
-                    <legend className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
+                  <div className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
+                    <div className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
                       <span className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-black" aria-hidden="true">1</span>
                       本日のコンディション（お天気スコア）
-                    </legend>
+                    </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="本日のコンディション">
                       {CONDITION_OPTIONS.map((item) => {
@@ -269,11 +269,11 @@
                   </fieldset>
 
                   {/* Step 2: Request */}
-                  <fieldset className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
-                    <legend className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
+                  <div className="bg-white rounded-3xl p-6 border border-slate-300 shadow-sm space-y-4">
+                    <div className="font-bold text-slate-900 text-base flex items-center gap-2 mb-2">
                       <span className="w-7 h-7 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-black" aria-hidden="true">2</span>
                       サポート・配慮の希望
-                    </legend>
+                    </div>
 
                     <div className="space-y-2.5" role="radiogroup" aria-label="サポート・配慮の希望">
                       {REQUEST_OPTIONS.map((req) => {
